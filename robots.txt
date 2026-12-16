@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://evolutivanortetuc.com/sitemap.xml
+Sitemap: https://evolutivanorte.com/sitemap.xml
