@@ -1234,7 +1234,10 @@ svg:not([role="img"]) {
    Paquete 1: cómo trabajamos, formulario en 2 pasos, preguntas y barra móvil
    ========================================================================== */
 
-/* Texto provisional a validar: borrar el <span class="pendiente"> al confirmarlo */
+/* Texto provisional a validar: borrar el <span class="pendiente"> al confirmarlo.
+   Oculto para los visitantes; se ve agregando ?revisar a la dirección. */
+html:not(.ver-pendientes) .pendiente,
+html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
 .pendiente {
   display: inline;
   padding: .1rem .35rem;

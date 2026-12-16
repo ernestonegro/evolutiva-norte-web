@@ -22,6 +22,11 @@ const NECESIDADES = {
 
 document.documentElement.classList.add('js');
 
+// Con ?revisar en la dirección se muestran los textos [PENDIENTE DE CONFIRMAR].
+if (new URLSearchParams(location.search).has('revisar')) {
+  document.documentElement.classList.add('ver-pendientes');
+}
+
 /* ---------- Medición: función central de eventos ----------
    Uso: trackEvent('nombre_evento', { dato: 'valor' })
    - Siempre deja el evento en window.dataLayer (sirve para Google Tag
