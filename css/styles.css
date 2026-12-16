@@ -1413,3 +1413,34 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
   .nav a:not(.btn) { font-size: .85rem; }
   .nav .btn--sm { padding-left: 1rem; padding-right: 1rem; }
 }
+
+/* ---------- Calidad y terminaciones ---------- */
+.quality { display: grid; gap: 1rem; }
+.quality__item h3 { font-size: 1.2rem; }
+.quality__tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.quality__tags li {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .3rem .75rem .3rem .4rem;
+  border: 1px solid var(--celeste-200);
+  border-radius: 999px;
+  font-size: .85rem;
+  font-weight: 500;
+  color: var(--azul-700);
+}
+.quality__swatch {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--linea);
+}
+.quality__swatch--blanco { background: var(--blanco); }
+.quality__swatch--negro { background: #1b1f24; border-color: #1b1f24; }
+
+@media (min-width: 640px) {
+  .quality { grid-template-columns: repeat(2, 1fr); gap: 1.25rem; }
+}
+@media (min-width: 960px) {
+  .quality { grid-template-columns: repeat(4, 1fr); }
+}
