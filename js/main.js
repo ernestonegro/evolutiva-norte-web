@@ -7,25 +7,55 @@ const CONFIG = {
   // Número de WhatsApp en formato internacional, solo dígitos.
   whatsapp: '5493816487967',
 
-  // Opcional: URL que recibe la solicitud de turno por POST (JSON).
+  // Opcional: URL que recibe cada consulta del formulario por POST (JSON).
   // Sirve con Formspree, un webhook o una API propia. Si queda vacío,
-  // la solicitud se envía únicamente por WhatsApp.
+  // la consulta se envía únicamente por WhatsApp.
   formEndpoint: '',
 };
 
-const PROYECTOS = {
-  casa: 'Construcción de casa',
+const NECESIDADES = {
+  casa: 'Construcción de casa desde cero',
+  refaccion: 'Refacción / Ampliación',
   presupuesto: 'Presupuesto de obra',
-  arreglos: 'Arreglos o refacciones',
-  otro: 'Obra civil, metálica u otro trabajo',
+  otra: 'Otra consulta',
 };
 
 document.documentElement.classList.add('js');
 
+/* ---------- Medición: función central de eventos ----------
+   Uso: trackEvent('nombre_evento', { dato: 'valor' })
+   - Siempre deja el evento en window.dataLayer (sirve para Google Tag
+     Manager si algún día se agrega).
+   - Si está activo Cloudflare Zaraz (zaraz.track) o gtag, también lo envía ahí.
+   - Cloudflare Web Analytics (el beacon del <head>) mide visitas y
+     rendimiento pero no recibe eventos personalizados: para ver estos
+     clics en Cloudflare hay que activar Zaraz.
+   - En desarrollo (localhost, archivo local o ?debug=1) los muestra en consola.
+   Nunca rompe la página: si no hay ningún servicio activo, no pasa nada. */
+const MODO_DEBUG = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname)
+  || location.protocol === 'file:'
+  || new URLSearchParams(location.search).has('debug');
+
+function trackEvent(eventName, payload = {}) {
+  const datos = { ...payload, pagina: location.pathname };
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: eventName, ...datos });
+  } catch (e) { /* sin dataLayer */ }
+  try {
+    if (window.zaraz && typeof window.zaraz.track === 'function') window.zaraz.track(eventName, datos);
+  } catch (e) { /* Zaraz no disponible */ }
+  try {
+    if (typeof window.gtag === 'function') window.gtag('event', eventName, datos);
+  } catch (e) { /* gtag no disponible */ }
+  if (MODO_DEBUG) console.info('[trackEvent]', eventName, datos);
+}
+window.trackEvent = trackEvent;
+
 document.addEventListener('DOMContentLoaded', () => {
   initHeader();
-  initSelector();
-  initAtajosDeProyecto();
+  initMedicion();
+  initAtajosDeNecesidad();
   initFormulario();
   initGaleria();
   initReveal();
@@ -66,58 +96,60 @@ function initHeader() {
   window.addEventListener('scroll', alScrollear, { passive: true });
 }
 
-/* ---------- Selector de necesidad (pestañas accesibles) ---------- */
-function initSelector() {
-  const tabs = Array.from(document.querySelectorAll('.selector__tab'));
-  if (!tabs.length) return;
+/* ---------- Clics que se miden ----------
+   - Cualquier enlace a WhatsApp  → click_whatsapp (con la sección)
+   - Cualquier enlace tel:        → click_telefono (con la sección)
+   - Elementos con data-track     → el nombre de evento indicado */
+function seccionDe(el) {
+  const marcada = el.closest('[data-track-seccion]');
+  if (marcada) return marcada.dataset.trackSeccion;
+  if (el.closest('footer')) return 'pie';
+  if (el.closest('header')) return 'encabezado';
+  const seccion = el.closest('section[id]');
+  return seccion ? seccion.id : 'otra';
+}
 
-  const activar = (tab, enfocar = false) => {
-    tabs.forEach((t) => {
-      const activa = t === tab;
-      t.classList.toggle('is-active', activa);
-      t.setAttribute('aria-selected', String(activa));
-      t.tabIndex = activa ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !activa;
-    });
-    if (enfocar) tab.focus();
-  };
+function initMedicion() {
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('a, button');
+    if (!el) return;
+    const href = el.getAttribute('href') || '';
+    const seccion = seccionDe(el);
 
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => activar(tab));
-    tab.addEventListener('keydown', (e) => {
-      const mov = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      let destino = null;
-      if (mov) destino = tabs[(i + mov + tabs.length) % tabs.length];
-      if (e.key === 'Home') destino = tabs[0];
-      if (e.key === 'End') destino = tabs[tabs.length - 1];
-      if (destino) {
-        e.preventDefault();
-        activar(destino, true);
-      }
-    });
+    if (/wa\.me|api\.whatsapp\.com/.test(href)) trackEvent('click_whatsapp', { seccion });
+    else if (href.startsWith('tel:')) trackEvent('click_telefono', { seccion });
+    else if (el.dataset.track) trackEvent(el.dataset.track, { seccion });
   });
 }
 
-/* ---------- Enlaces que preseleccionan el tipo de proyecto ---------- */
-function initAtajosDeProyecto() {
-  const select = document.getElementById('proyecto');
-  document.querySelectorAll('[data-proyecto]').forEach((link) => {
+/* ---------- Enlaces de servicios que preseleccionan la necesidad ---------- */
+function initAtajosDeNecesidad() {
+  document.querySelectorAll('[data-necesidad]').forEach((link) => {
     link.addEventListener('click', () => {
-      select.value = link.dataset.proyecto;
-      select.dispatchEvent(new Event('change', { bubbles: true }));
+      const form = document.getElementById('form-turno');
+      const opcion = form && form.querySelector(`input[name="necesidad"][value="${link.dataset.necesidad}"]`);
+      if (!opcion) return;
+      opcion.checked = true;
+      opcion.dispatchEvent(new Event('change', { bubbles: true }));
+      form.dispatchEvent(new CustomEvent('ir-a-paso', { detail: 1 }));
     });
   });
 }
 
-/* ---------- Formulario de turnos ---------- */
+/* ---------- Formulario en 2 pasos ---------- */
 function initFormulario() {
   const form = document.getElementById('form-turno');
   const exito = document.getElementById('form-success');
   if (!form) return;
 
+  const pasos = Array.from(form.querySelectorAll('.wizard__step'));
+  const barras = Array.from(form.querySelectorAll('.wizard__bar'));
+
   // Cada regla devuelve un mensaje de error, o '' si el dato es válido.
   const reglas = {
-    nombre: (v) => (v.trim().length >= 3 ? '' : 'Ingresá tu nombre y apellido.'),
+    necesidad: (v) => (v ? '' : 'Elegí qué necesitás.'),
+    zona: (v) => (v ? '' : 'Elegí la zona de la obra.'),
+    nombre: (v) => (v.trim().length >= 2 ? '' : 'Ingresá tu nombre.'),
     telefono: (v) => {
       const digitos = v.replace(/\D/g, '');
       if (!digitos) return 'Ingresá un teléfono para poder contactarte.';
@@ -126,17 +158,18 @@ function initFormulario() {
         ? ''
         : 'Revisá el número: incluí la característica (ej.: 381 555 1234).';
     },
-    proyecto: (v) => (v ? '' : 'Elegí el tipo de proyecto.'),
-    modalidad: (v) => (v ? '' : 'Elegí cómo preferís reunirte.'),
-    franja: (v) => (v ? '' : 'Elegí una franja horaria.'),
   };
+  const camposPorPaso = { 1: ['necesidad', 'zona'], 2: ['nombre', 'telefono'] };
 
   const valorDe = (nombre) => new FormData(form).get(nombre) || '';
+  const nodoDe = (nombre) => {
+    const control = form.elements[nombre];
+    return control instanceof RadioNodeList ? control[0] : control;
+  };
 
   const validar = (nombre) => {
     const control = form.elements[nombre];
-    const primero = control instanceof RadioNodeList ? control[0] : control;
-    const campo = primero.closest('.field');
+    const campo = nodoDe(nombre).closest('.field');
     const mensaje = reglas[nombre](valorDe(nombre));
 
     campo.classList.toggle('is-invalid', Boolean(mensaje));
@@ -148,6 +181,29 @@ function initFormulario() {
     return !mensaje;
   };
 
+  const validarPaso = (n) => {
+    const invalidos = camposPorPaso[n].filter((nombre) => !validar(nombre));
+    if (invalidos.length) {
+      nodoDe(invalidos[0]).focus();
+      trackEvent('form_error_validacion', { paso: n, campos: invalidos.join(',') });
+    }
+    return !invalidos.length;
+  };
+
+  const irAPaso = (n, enfocar = true) => {
+    pasos.forEach((paso) => { paso.hidden = Number(paso.dataset.step) !== n; });
+    barras.forEach((barra) => barra.classList.toggle('is-active', Number(barra.dataset.bar) <= n));
+    if (n === 2) {
+      document.getElementById('wizard-resumen').textContent =
+        `${NECESIDADES[valorDe('necesidad')]} · ${valorDe('zona')}`;
+    }
+    if (enfocar) {
+      const destino = n === 2 ? document.getElementById('paso2-titulo') : nodoDe('necesidad');
+      destino.focus({ preventScroll: true });
+      form.closest('.booking__card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   // Validación en vivo: al salir del campo, y mientras se corrige un error.
   Object.keys(reglas).forEach((nombre) => {
     const control = form.elements[nombre];
@@ -155,7 +211,7 @@ function initFormulario() {
     nodos.forEach((nodo) => {
       nodo.addEventListener('change', () => validar(nombre));
       if (nodo.type === 'text' || nodo.type === 'tel') {
-        nodo.addEventListener('blur', () => validar(nombre));
+        nodo.addEventListener('blur', () => { if (nodo.value) validar(nombre); });
         nodo.addEventListener('input', () => {
           if (nodo.closest('.field').classList.contains('is-invalid')) validar(nombre);
         });
@@ -163,48 +219,57 @@ function initFormulario() {
     });
   });
 
+  form.querySelector('[data-paso-siguiente]').addEventListener('click', () => {
+    if (!validarPaso(1)) return;
+    trackEvent('form_paso_1_completo', { necesidad: valorDe('necesidad'), zona: valorDe('zona') });
+    irAPaso(2);
+  });
+
+  form.querySelector('[data-paso-anterior]').addEventListener('click', () => {
+    trackEvent('form_volver_paso_1');
+    irAPaso(1);
+  });
+
+  // Desde los enlaces de servicios: volver al paso 1 sin robar el foco.
+  form.addEventListener('ir-a-paso', (e) => {
+    if (!form.hidden) irAPaso(e.detail, false);
+  });
+
+  // Enter en el paso 1 avanza en lugar de enviar.
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !pasos[0].hidden && e.target.tagName === 'INPUT') {
+      e.preventDefault();
+      form.querySelector('[data-paso-siguiente]').click();
+    }
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-
-    const invalidos = Object.keys(reglas).filter((nombre) => !validar(nombre));
-    if (invalidos.length) {
-      const control = form.elements[invalidos[0]];
-      (control instanceof RadioNodeList ? control[0] : control).focus();
-      return;
-    }
+    if (!validarPaso(1)) { irAPaso(1); return; }
+    if (!validarPaso(2)) return;
 
     const datos = Object.fromEntries(new FormData(form));
     if (datos.empresa) return; // campo trampa completado: es un bot
     delete datos.empresa;
-    datos.proyecto = PROYECTOS[datos.proyecto];
+    datos.necesidad = NECESIDADES[datos.necesidad];
 
     const urlWhatsApp = armarLinkWhatsApp(datos);
-    let enviadoAlServidor = false;
+
+    // Abrir WhatsApp en el mismo clic: si se espera al servidor, el
+    // navegador bloquea la pestaña nueva.
+    window.open(urlWhatsApp, '_blank', 'noopener');
+    trackEvent('form_envio_whatsapp', { necesidad: datos.necesidad, zona: datos.zona });
+    trackEvent('generate_lead', { canal: 'whatsapp', origen: 'formulario', necesidad: datos.necesidad, zona: datos.zona });
 
     if (CONFIG.formEndpoint) {
-      const boton = form.querySelector('[type="submit"]');
-      boton.setAttribute('aria-busy', 'true');
-      boton.textContent = 'Enviando…';
-      try {
-        const respuesta = await fetch(CONFIG.formEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(datos),
-        });
-        enviadoAlServidor = respuesta.ok;
-      } catch (error) {
-        enviadoAlServidor = false; // sin conexión: queda el envío por WhatsApp
-      }
-      boton.removeAttribute('aria-busy');
-      boton.textContent = 'Solicitar turno';
-    } else {
-      window.open(urlWhatsApp, '_blank', 'noopener');
+      fetch(CONFIG.formEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(datos),
+      }).catch(() => { /* sin conexión: la consulta igual salió por WhatsApp */ });
     }
 
     document.getElementById('success-nombre').textContent = datos.nombre.trim().split(' ')[0];
-    document.getElementById('success-texto').textContent = enviadoAlServidor
-      ? 'Recibimos tu solicitud. Te vamos a contactar para confirmar día y horario. Si querés, también podés escribirnos ahora.'
-      : 'Tu solicitud quedó armada. Si WhatsApp no se abrió solo, tocá el botón para enviarla.';
     document.getElementById('success-wa').href = urlWhatsApp;
 
     form.hidden = true;
@@ -217,21 +282,19 @@ function initFormulario() {
     form.querySelectorAll('.field').forEach((c) => c.classList.remove('is-valid', 'is-invalid'));
     exito.hidden = true;
     form.hidden = false;
-    form.elements.nombre.focus();
+    irAPaso(1);
   });
 }
 
 function armarLinkWhatsApp(datos) {
   const lineas = [
-    'Hola Evolutiva Norte, quiero coordinar una reunión.',
+    'Hola Evolutiva Norte, quiero hacer una consulta.',
     '',
+    `Necesito: ${datos.necesidad}`,
+    `Zona: ${datos.zona}`,
     `Nombre: ${datos.nombre.trim()}`,
     `Teléfono: ${datos.telefono.trim()}`,
-    `Tipo de proyecto: ${datos.proyecto}`,
-    `Modalidad: ${datos.modalidad}`,
-    `Franja horaria: ${datos.franja}`,
   ];
-  if (datos.mensaje && datos.mensaje.trim()) lineas.push(`Detalle: ${datos.mensaje.trim()}`);
   return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lineas.join('\n'))}`;
 }
 
