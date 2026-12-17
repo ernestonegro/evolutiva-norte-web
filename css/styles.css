@@ -208,10 +208,30 @@ svg:not([role="img"]) {
   letter-spacing: -.01em;
   color: var(--tinta);
 }
-.logo__mark { width: 38px; height: 38px; flex: none; }
-.logo__text strong { font-weight: 700; color: var(--azul-600); }
-.logo--light { color: var(--blanco); }
-.logo--light .logo__text strong { color: var(--celeste-400); }
+/* Logo: marca (imagen) + nombre con los colores del logo oficial */
+.logo__mark { width: 48px; height: 40px; flex: none; object-fit: contain; }
+.logo__text { display: grid; line-height: 1; }
+.logo__nombre {
+  font-weight: 700;
+  font-size: 1.22rem;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: #14334b;
+}
+.logo__norte {
+  margin-top: .2rem;
+  font-weight: 600;
+  font-size: .72rem;
+  letter-spacing: .42em;
+  text-transform: uppercase;
+  color: #2489cd;
+}
+/* En el pie oscuro, el logo va sobre una placa blanca para que se lea */
+.logo--placa {
+  padding: .6rem .9rem .6rem .7rem;
+  border-radius: 14px;
+  background: var(--blanco);
+}
 
 .nav-toggle {
   display: grid;
