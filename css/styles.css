@@ -1480,3 +1480,9 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
 
 /* Separación entre obras de la galería */
 .project + .project { margin-top: 3.5rem; }
+
+/* Galería con fotos 4:3 sin recortes: la foto grande ocupa 2 columnas y las últimas dos, media fila cada una */
+.gallery--fotos .gallery__item--big { aspect-ratio: 4 / 3; }
+@media (min-width: 960px) {
+  .gallery--fotos .gallery__item--half { grid-column: span 2; }
+}
