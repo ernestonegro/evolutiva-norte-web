@@ -167,7 +167,6 @@ svg:not([role="img"]) {
 
 .section { padding: 4.5rem 0; }
 .section--tint { background: var(--celeste-50); }
-.section--deep { background: var(--tinta); color: var(--blanco); }
 
 .section__head { max-width: 620px; margin-bottom: 2.5rem; }
 .section__head p:last-child {
@@ -542,33 +541,35 @@ svg:not([role="img"]) {
 .tips p { margin-top: .9rem; font-size: .86rem; color: var(--tinta-suave); }
 
 /* ---------- Turnos ---------- */
-.booking { display: grid; gap: 2.25rem; }
+/* Celular: título corto → formulario → puntos de confianza */
+.booking { display: grid; gap: 1.5rem; }
 
 .booking__info > p:not(.eyebrow) {
-  margin-top: 1rem;
-  font-size: 1.06rem;
-  color: #c4d6e3;
+  margin-top: .75rem;
+  font-size: 1.02rem;
+  color: var(--tinta-suave);
 }
 
-.booking__points { display: grid; gap: .8rem; margin-top: 1.75rem; }
-.booking__points li { display: flex; align-items: center; gap: .75rem; font-weight: 500; }
+.booking__points { display: grid; gap: .8rem; }
+.booking__points li { display: flex; align-items: center; gap: .75rem; font-weight: 500; color: var(--tinta); }
 .booking__points svg {
   width: 26px;
   height: 26px;
   padding: 5px;
   border-radius: 50%;
-  background: var(--celeste-500);
-  color: var(--tinta);
+  background: var(--azul-600);
+  color: var(--blanco);
   stroke-width: 2.6;
   flex: none;
 }
 
 .booking__card {
   padding: 1.5rem 1.25rem;
+  border: 1px solid var(--celeste-200);
   border-radius: 22px;
   background: var(--blanco);
   color: var(--tinta);
-  box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .6);
+  box-shadow: 0 24px 50px -30px rgba(10, 60, 100, .45);
 }
 
 .form { display: grid; gap: 1.2rem; }
@@ -908,7 +909,16 @@ svg:not([role="img"]) {
   .service--featured .service__list { font-size: 1.02rem; gap: .7rem; }
   .services .service:last-child { grid-column: 2 / -1; }
 
-  .booking { grid-template-columns: 1fr 1.1fr; gap: 4.5rem; align-items: center; }
+  .booking {
+    grid-template-columns: 1fr 1.1fr;
+    grid-template-areas: "info card" "puntos card";
+    column-gap: 4.5rem;
+    row-gap: 2rem;
+    align-items: start;
+  }
+  .booking__info { grid-area: info; align-self: end; }
+  .booking__card { grid-area: card; }
+  .booking__points { grid-area: puntos; }
 
   .footer { padding-bottom: 3.5rem; }
   .footer__grid { grid-template-columns: 1.6fr 1fr 1fr 1.3fr; gap: 3rem; }
@@ -1069,15 +1079,17 @@ svg:not([role="img"]) {
 .work__play svg { animation: latir 2.4s ease-in-out infinite; }
 @keyframes latir { 50% { box-shadow: 0 0 0 14px rgba(255, 255, 255, .25); } }
 
-.section--deep {
-  position: relative;
-  overflow: hidden;
+/* Sección del formulario: celeste, en línea con el inicio */
+.section--form {
   background:
-    radial-gradient(640px 420px at 100% 0%, rgba(43, 163, 224, .4), transparent 70%),
-    radial-gradient(520px 380px at 0% 100%, rgba(10, 119, 184, .45), transparent 70%),
-    #0b2134;
+    radial-gradient(680px 420px at 100% 0%, var(--celeste-200), transparent 70%),
+    linear-gradient(180deg, var(--celeste-100) 0%, var(--celeste-50) 100%);
 }
-.booking__info h2 { font-size: clamp(2rem, 6vw, 3rem); }
+.booking__info h2 { font-size: clamp(1.75rem, 6vw, 3rem); }
+.section--form .eyebrow { color: var(--azul-700); } /* contraste AA sobre celeste */
+@media (max-width: 959px) {
+  .section--form { padding-top: 3rem; }
+}
 
 .wa-float { animation: pulso 2.8s ease-out infinite; }
 @keyframes pulso {

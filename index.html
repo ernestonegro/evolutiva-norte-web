@@ -242,7 +242,7 @@
           <h1>Empresa constructora en Tucumán: tu casa <span class="accent">de principio a fin.</span></h1>
           <p class="lead">Construimos casas, armamos presupuestos de obra claros y resolvemos arreglos y refacciones en Yerba Buena, Tafí Viejo y San Miguel de Tucumán.</p>
           <div class="hero__actions">
-            <a class="btn btn--sol" href="#turnos">Coordinar una reunión <span aria-hidden="true">→</span></a>
+            <a class="btn btn--sol" href="#turnos" data-track="click_pedir_presupuesto">Pedir presupuesto <span aria-hidden="true">→</span></a>
             <a class="btn btn--glass" href="#trabajos" data-track="click_ver_casas_terminadas">Ver casas terminadas</a>
           </div>
           <ul class="hero__zones" aria-label="Zona de cobertura">
@@ -560,26 +560,12 @@
     </section>
 
     <!-- ===================== PRESUPUESTO (FORMULARIO EN 2 PASOS) ===================== -->
-    <section class="section section--deep" id="turnos">
+    <section class="section section--form" id="turnos">
       <div class="container booking">
         <div class="booking__info reveal">
-          <p class="eyebrow eyebrow--light"><span class="eyebrow__dot"></span>Presupuesto y reuniones</p>
+          <p class="eyebrow"><span class="eyebrow__dot"></span>Presupuesto y reuniones</p>
           <h2>Pedí tu presupuesto en 2 pasos</h2>
-          <p>Contanos qué necesitás y en qué zona, dejanos tu nombre y teléfono, y se abre WhatsApp con tu consulta lista para enviar.</p>
-          <ul class="booking__points">
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg>
-              Primera reunión sin compromiso
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg>
-              Presencial o virtual
-            </li>
-            <li>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg>
-              Te respondemos por WhatsApp o llamada
-            </li>
-          </ul>
+          <p>Elegí qué necesitás y dejanos tu nombre: se abre WhatsApp con la consulta lista para enviar.</p>
         </div>
 
         <div class="booking__card reveal">
@@ -621,7 +607,7 @@
                 <p class="field__error" id="error-zona" role="alert"></p>
               </fieldset>
 
-              <button class="btn btn--primary btn--block" type="button" data-paso-siguiente>Siguiente <span aria-hidden="true">→</span></button>
+              <button class="btn btn--primary btn--block" type="button" data-paso-siguiente>Siguiente: tus datos <span aria-hidden="true">→</span></button>
             </div>
 
             <div class="wizard__step" data-step="2" role="group" aria-labelledby="paso2-titulo" hidden>
@@ -659,6 +645,21 @@
             <button class="btn btn--text" type="button" id="success-reset">Cargar otra consulta</button>
           </div>
         </div>
+
+        <ul class="booking__points reveal" aria-label="Cómo es la primera reunión">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg>
+            Primera reunión sin compromiso
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg>
+            Presencial o virtual
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.500"/></svg>
+            Te respondemos por WhatsApp o llamada
+          </li>
+        </ul>
       </div>
     </section>
 
