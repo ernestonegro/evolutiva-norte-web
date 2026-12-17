@@ -1237,6 +1237,7 @@ svg:not([role="img"]) {
   .project__head { grid-template-columns: 1fr 1fr; align-items: end; gap: 3rem; margin-bottom: 2rem; }
   .gallery { grid-template-columns: repeat(4, 1fr); gap: .9rem; }
   .gallery__item--big { grid-row: span 2; aspect-ratio: auto; }
+  .gallery__item--big img { position: absolute; inset: 0; } /* ocupa las 2 filas sin estirarlas */
   .lightbox figure { padding-inline: 5rem; }
   .lightbox__prev { left: 1.25rem; }
   .lightbox__next { right: 1.25rem; }
@@ -1476,3 +1477,6 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
 @media (min-width: 960px) {
   .quality { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* Separación entre obras de la galería */
+.project + .project { margin-top: 3.5rem; }
