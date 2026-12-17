@@ -22,12 +22,14 @@ python3 -m http.server 8000
 
 ## Publicarlo
 
-Es un sitio estático, sin paso de compilación. Está preparado para **Cloudflare Pages**:
+Es un sitio estático, sin paso de compilación. Está publicado en **Cloudflare** como el Worker
+`evolutivanorte`, conectado a este repositorio con compilaciones automáticas (Workers Builds).
 
-1. En Cloudflare: **Workers & Pages** → **Create** → **Pages** → **Connect to Git** y elegí este repositorio.
-2. **Production branch:** `main`.
-3. **Framework preset:** `None`. **Build command:** vacío. **Build output directory:** `/`.
-4. Para el dominio: en el proyecto, **Custom domains** → **Set up a custom domain** → `evolutivanorte.com` (y `www.evolutivanorte.com`).
+- **Se publica solo lo que llega a `main`.** Cada push a `main` ejecuta `npx wrangler deploy`
+  y actualiza evolutivanorte.com en uno o dos minutos.
+- Las demás ramas sirven de borrador: subirlas **no** cambia la web publicada.
+- La configuración está en Cloudflare: **Workers & Pages** → `evolutivanorte` → **Settings** → **Build**
+  (rama de producción `main`, comando de deploy `npx wrangler deploy`, directorio `/`).
 
 `_headers` agrega cabeceras de seguridad y caché en Cloudflare. El archivo `CNAME` solo lo usa GitHub Pages; en Cloudflare se ignora.
 
