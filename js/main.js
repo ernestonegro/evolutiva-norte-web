@@ -359,7 +359,7 @@ function initGaleria() {
 
 /* ---------- Carrusel de obras ----------
    Muestra una obra por vez y, dentro de cada obra, va pasando sus fotos
-   (una cada 4 s). Al terminar las fotos de una obra pasa a la siguiente. */
+   (una cada 2,5 s). Al terminar las fotos de una obra pasa a la siguiente. */
 function initObras() {
   const carrusel = document.querySelector('[data-obras]');
   if (!carrusel) return;
@@ -368,7 +368,7 @@ function initObras() {
   const numero = carrusel.querySelector('[data-obras-actual]');
   const botonPausa = carrusel.querySelector('[data-obras-accion="pausa"]');
   const visor = document.getElementById('lightbox');
-  const FOTO_MS = 4000;
+  const FOTO_MS = 2500;
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Fotos de cada obra: la portada y después el resto (se cargan cuando hacen falta)
