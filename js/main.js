@@ -306,11 +306,17 @@ function armarLinkWhatsApp(datos) {
 /* ---------- Galería: visor de fotos a pantalla completa ---------- */
 function initGaleria() {
   const visor = document.getElementById('lightbox');
-  const fotos = Array.from(document.querySelectorAll('[data-lightbox]'));
-  if (!visor || !fotos.length || typeof visor.showModal !== 'function') return;
+  const galerias = Array.from(document.querySelectorAll('.gallery'));
+  if (!visor || !galerias.length) return;
+  const puedeAbrir = typeof visor.showModal === 'function';
 
   const imagen = document.getElementById('lightbox-img');
   const pie = document.getElementById('lightbox-caption');
+  const VISIBLES_ESCRITORIO = 5;
+  const iconoZoom = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.200-4.200M11 8.500v5M8.500 11h5"/></svg>';
+  const iconoFotos = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="m21 16-5-5-8 8"/></svg>';
+
+  let fotos = [];   // fotos de la galería abierta: el visor recorre solo esa obra
   let actual = 0;
 
   const mostrar = (i) => {
@@ -321,13 +327,55 @@ function initGaleria() {
     pie.textContent = `${alt} (${actual + 1} de ${fotos.length})`;
   };
 
-  fotos.forEach((foto, i) => {
-    foto.addEventListener('click', (e) => {
-      e.preventDefault();
-      mostrar(i);
-      visor.showModal();
+  const abrir = (grupo, i) => {
+    fotos = grupo;
+    mostrar(i);
+    visor.showModal();
+  };
+
+  galerias.forEach((galeria) => {
+    const grupo = Array.from(galeria.querySelectorAll('[data-lightbox]'));
+    if (!grupo.length) return;
+
+    grupo.forEach((foto, i) => {
+      foto.insertAdjacentHTML('beforeend', `<span class="gallery__zoom" aria-hidden="true">${iconoZoom}</span>`);
+      if (puedeAbrir) {
+        foto.addEventListener('click', (e) => {
+          e.preventDefault();
+          abrir(grupo, i);
+        });
+      }
     });
+
+    // En escritorio se ven 5 fotos; la quinta avisa cuántas quedan
+    const restantes = grupo.length - VISIBLES_ESCRITORIO;
+    if (restantes > 0) {
+      grupo[VISIBLES_ESCRITORIO - 1].insertAdjacentHTML('beforeend',
+        `<span class="gallery__more" aria-hidden="true"><strong>+${restantes}</strong><span>fotos más</span></span>`);
+    }
+
+    // Barra con puntos (carrusel) y botón para ver todas
+    const barra = document.createElement('div');
+    barra.className = 'gallery-bar';
+    barra.innerHTML = `<div class="gallery-bar__dots" aria-hidden="true">${grupo.map(() => '<i></i>').join('')}</div>` +
+      `<button class="gallery-bar__btn" type="button">${iconoFotos}Ver las ${grupo.length} fotos</button>`;
+    galeria.after(barra);
+    const puntos = Array.from(barra.querySelectorAll('.gallery-bar__dots i'));
+    barra.querySelector('button').addEventListener('click', () => {
+      if (puedeAbrir) abrir(grupo, 0);
+      else window.location.href = grupo[0].href;
+    });
+
+    const marcarPunto = () => {
+      const paso = grupo[1] ? grupo[1].offsetLeft - grupo[0].offsetLeft : 1;
+      const i = Math.min(grupo.length - 1, Math.round(galeria.scrollLeft / (paso || 1)));
+      puntos.forEach((p, n) => p.classList.toggle('is-active', n === i));
+    };
+    marcarPunto();
+    galeria.addEventListener('scroll', marcarPunto, { passive: true });
   });
+
+  if (!puedeAbrir) return;
 
   visor.addEventListener('click', (e) => {
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
