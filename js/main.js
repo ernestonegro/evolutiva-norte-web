@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initAtajosDeNecesidad();
   initFormulario();
   initGaleria();
+  initObras();
   initReveal();
   document.getElementById('year').textContent = new Date().getFullYear();
 });
@@ -306,17 +307,11 @@ function armarLinkWhatsApp(datos) {
 /* ---------- Galería: visor de fotos a pantalla completa ---------- */
 function initGaleria() {
   const visor = document.getElementById('lightbox');
-  const galerias = Array.from(document.querySelectorAll('.gallery'));
-  if (!visor || !galerias.length) return;
-  const puedeAbrir = typeof visor.showModal === 'function';
+  if (!visor || typeof visor.showModal !== 'function') return;
 
   const imagen = document.getElementById('lightbox-img');
   const pie = document.getElementById('lightbox-caption');
-  const VISIBLES_ESCRITORIO = 5;
-  const iconoZoom = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.200-4.200M11 8.500v5M8.500 11h5"/></svg>';
-  const iconoFotos = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.700"/><path d="m21 16-5-5-8 8"/></svg>';
-
-  let fotos = [];   // fotos de la galería abierta: el visor recorre solo esa obra
+  let fotos = [];   // fotos de la obra abierta: el visor recorre solo esa obra
   let actual = 0;
 
   const mostrar = (i) => {
@@ -327,55 +322,17 @@ function initGaleria() {
     pie.textContent = `${alt} (${actual + 1} de ${fotos.length})`;
   };
 
-  const abrir = (grupo, i) => {
-    fotos = grupo;
-    mostrar(i);
-    visor.showModal();
-  };
-
-  galerias.forEach((galeria) => {
-    const grupo = Array.from(galeria.querySelectorAll('[data-lightbox]'));
-    if (!grupo.length) return;
-
-    grupo.forEach((foto, i) => {
-      foto.insertAdjacentHTML('beforeend', `<span class="gallery__zoom" aria-hidden="true">${iconoZoom}</span>`);
-      if (puedeAbrir) {
-        foto.addEventListener('click', (e) => {
-          e.preventDefault();
-          abrir(grupo, i);
-        });
-      }
+  document.querySelectorAll('[data-obra]').forEach((obra) => {
+    const grupo = Array.from(obra.querySelectorAll('[data-lightbox]'));
+    const abrir = obra.querySelector('[data-abrir-galeria]');
+    if (!grupo.length || !abrir) return;
+    abrir.addEventListener('click', () => {
+      fotos = grupo;
+      mostrar(0);
+      visor.showModal();
+      trackEvent('ver_fotos_obra', { obra: obra.querySelector('h3').textContent });
     });
-
-    // En escritorio se ven 5 fotos; la quinta avisa cuántas quedan
-    const restantes = grupo.length - VISIBLES_ESCRITORIO;
-    if (restantes > 0) {
-      grupo[VISIBLES_ESCRITORIO - 1].insertAdjacentHTML('beforeend',
-        `<span class="gallery__more" aria-hidden="true"><strong>+${restantes}</strong><span>fotos más</span></span>`);
-    }
-
-    // Barra con puntos (carrusel) y botón para ver todas
-    const barra = document.createElement('div');
-    barra.className = 'gallery-bar';
-    barra.innerHTML = `<div class="gallery-bar__dots" aria-hidden="true">${grupo.map(() => '<i></i>').join('')}</div>` +
-      `<button class="gallery-bar__btn" type="button">${iconoFotos}Ver las ${grupo.length} fotos</button>`;
-    galeria.after(barra);
-    const puntos = Array.from(barra.querySelectorAll('.gallery-bar__dots i'));
-    barra.querySelector('button').addEventListener('click', () => {
-      if (puedeAbrir) abrir(grupo, 0);
-      else window.location.href = grupo[0].href;
-    });
-
-    const marcarPunto = () => {
-      const paso = grupo[1] ? grupo[1].offsetLeft - grupo[0].offsetLeft : 1;
-      const i = Math.min(grupo.length - 1, Math.round(galeria.scrollLeft / (paso || 1)));
-      puntos.forEach((p, n) => p.classList.toggle('is-active', n === i));
-    };
-    marcarPunto();
-    galeria.addEventListener('scroll', marcarPunto, { passive: true });
   });
-
-  if (!puedeAbrir) return;
 
   visor.addEventListener('click', (e) => {
     const accion = e.target.closest('[data-accion]')?.dataset.accion;
@@ -398,6 +355,106 @@ function initGaleria() {
     if (Math.abs(dx) > 50) mostrar(actual + (dx < 0 ? 1 : -1));
     inicioX = null;
   });
+}
+
+/* ---------- Carrusel de obras: una obra por vez, pasa sola cada 7 s ---------- */
+function initObras() {
+  const carrusel = document.querySelector('[data-obras]');
+  if (!carrusel) return;
+  const obras = Array.from(carrusel.querySelectorAll('[data-obra]'));
+  const barras = Array.from(carrusel.querySelectorAll('.obras__barras i'));
+  const numero = carrusel.querySelector('[data-obras-actual]');
+  const botonPausa = carrusel.querySelector('[data-obras-accion="pausa"]');
+  const visor = document.getElementById('lightbox');
+  const TIEMPO = 7000;
+  const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let actual = 0;
+  let pausadoPorUsuario = sinMovimiento;
+  let visible = false;
+  let temporizador = null;
+  let restante = TIEMPO;
+  let inicio = 0;
+
+  carrusel.style.setProperty('--obras-tiempo', `${TIEMPO}ms`);
+
+  const corriendo = () => !pausadoPorUsuario && visible && !(visor && visor.open);
+
+  const programar = () => {
+    clearTimeout(temporizador);
+    carrusel.classList.toggle('is-paused', !corriendo());
+    if (!corriendo()) return;
+    inicio = Date.now();
+    temporizador = setTimeout(() => ir(actual + 1), restante);
+  };
+
+  const detener = () => {
+    if (temporizador && corriendo()) restante -= Date.now() - inicio;
+    clearTimeout(temporizador);
+    temporizador = null;
+  };
+
+  const ir = (i) => {
+    actual = (i + obras.length) % obras.length;
+    obras.forEach((obra, n) => {
+      const activa = n === actual;
+      obra.classList.toggle('is-active', activa);
+      obra.setAttribute('aria-hidden', String(!activa));
+      obra.querySelectorAll('button').forEach((b) => { b.tabIndex = activa ? 0 : -1; });
+      const foto = obra.querySelector('.obra__foto');
+      if (activa && foto.loading === 'lazy') foto.loading = 'eager';
+    });
+    barras.forEach((barra, n) => {
+      barra.classList.remove('is-active');
+      barra.classList.toggle('is-done', n < actual);
+    });
+    void carrusel.offsetWidth;            // reinicia la animación de la barra
+    barras[actual]?.classList.add('is-active');
+    numero.textContent = String(actual + 1).padStart(2, '0');
+    restante = TIEMPO;
+    programar();
+  };
+
+  carrusel.addEventListener('click', (e) => {
+    const accion = e.target.closest('[data-obras-accion]')?.dataset.obrasAccion;
+    if (accion === 'anterior') ir(actual - 1);
+    else if (accion === 'siguiente') ir(actual + 1);
+    else if (accion === 'pausa') {
+      if (pausadoPorUsuario) { pausadoPorUsuario = false; programar(); }
+      else { detener(); pausadoPorUsuario = true; programar(); }
+      botonPausa.setAttribute('aria-label', pausadoPorUsuario ? 'Reanudar el pase automático' : 'Pausar el pase automático');
+    }
+  });
+
+  // Deslizar con el dedo
+  let inicioX = null;
+  carrusel.addEventListener('touchstart', (e) => { inicioX = e.touches[0].clientX; }, { passive: true });
+  carrusel.addEventListener('touchend', (e) => {
+    if (inicioX === null) return;
+    const dx = e.changedTouches[0].clientX - inicioX;
+    if (Math.abs(dx) > 50) ir(actual + (dx < 0 ? 1 : -1));
+    inicioX = null;
+  });
+
+  // Solo pasa solo cuando está a la vista y con el visor cerrado
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(([entrada]) => {
+      if (entrada.isIntersecting === visible) return;
+      if (!entrada.isIntersecting) detener();
+      visible = entrada.isIntersecting;
+      programar();
+    }, { threshold: 0.4 }).observe(carrusel);
+  } else {
+    visible = true;
+  }
+  if (visor) {
+    visor.addEventListener('close', programar);
+    visor.addEventListener('toggle', () => { if (visor.open) { detener(); programar(); } });
+    new MutationObserver(() => { if (visor.open) { detener(); programar(); } })
+      .observe(visor, { attributes: true, attributeFilter: ['open'] });
+  }
+
+  ir(0);
 }
 
 /* ---------- Aparición suave al hacer scroll ---------- */
