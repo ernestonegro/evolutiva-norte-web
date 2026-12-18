@@ -1578,3 +1578,23 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
     background: linear-gradient(to top, var(--tinta) 0%, var(--tinta) 40%, rgba(14, 42, 63, .78) 54%, rgba(14, 42, 63, 0) 74%);
   }
 }
+
+/* Aviso sobre la foto del inicio: es un render, no una obra terminada */
+.hero__ilustrativa {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 1;
+  padding: .2rem .55rem;
+  border-radius: 99px;
+  background: rgba(14, 42, 63, .6);
+  color: #fff;
+  font-size: .7rem;
+  letter-spacing: .02em;
+  pointer-events: none;
+}
+/* En celular las zonas ya están arriba en las píldoras: se oculta el cartel para que se vea la casa */
+@media (max-width: 639px) {
+  .hero__badge { display: none; }
+  .hero__ilustrativa { top: 14px; bottom: auto; }
+}
