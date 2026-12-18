@@ -1604,3 +1604,39 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
   }
   .hero__chip--solo strong { font-size: 5.5rem; }
 }
+
+/* ==========================================================================
+   PRUEBA DE COLOR: naranja del logo como acento
+   (todo está en este bloque: borrándolo se vuelve a la versión solo azul)
+   ========================================================================== */
+:root {
+  --naranja: #f68300;          /* naranja del logo */
+  --naranja-hover: #ff9a2e;
+  --naranja-claro: #ffdcb3;
+  --naranja-texto: #b35400;    /* para texto sobre blanco (contraste AA) */
+  --azul-marca: #14334b;       /* azul oscuro del logo */
+}
+/* Botones principales: naranja con texto azul oscuro (contraste 5,5:1) */
+.btn--primary,
+.btn--sol {
+  background: var(--naranja);
+  color: var(--azul-marca);
+  box-shadow: 0 14px 28px -14px rgba(246, 131, 0, .85);
+}
+.btn--primary:hover,
+.btn--sol:hover {
+  background: var(--naranja-hover);
+  color: var(--azul-marca);
+  box-shadow: 0 16px 30px -14px rgba(246, 131, 0, .9);
+}
+/* Rayita de los títulos chicos y subrayado del título principal */
+.eyebrow__dot { background: var(--naranja); }
+.hero .accent { background: linear-gradient(transparent 86%, var(--naranja-claro) 86%); }
+.section__head h2::after,
+.about__text h2::after { background: linear-gradient(90deg, var(--naranja), #ffb15c); }
+/* Viñetas de los servicios */
+.service__list li::before { background: var(--naranja); }
+/* Carrusel de obras */
+.obra__info { border-left-color: var(--naranja); }
+.obras__barras b { background: var(--naranja); }
+.obras__btn:hover { background: var(--naranja); border-color: var(--naranja); color: var(--azul-marca); }
