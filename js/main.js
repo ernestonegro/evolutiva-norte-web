@@ -328,7 +328,7 @@ function initGaleria() {
     if (!grupo.length || !abrir) return;
     abrir.addEventListener('click', () => {
       fotos = grupo;
-      mostrar(0);
+      mostrar(Number(obra.dataset.fotoActual) || 0);
       visor.showModal();
       trackEvent('ver_fotos_obra', { obra: obra.querySelector('h3').textContent });
     });
@@ -357,7 +357,9 @@ function initGaleria() {
   });
 }
 
-/* ---------- Carrusel de obras: una obra por vez, pasa sola cada 7 s ---------- */
+/* ---------- Carrusel de obras ----------
+   Muestra una obra por vez y, dentro de cada obra, va pasando sus fotos
+   (una cada 4 s). Al terminar las fotos de una obra pasa a la siguiente. */
 function initObras() {
   const carrusel = document.querySelector('[data-obras]');
   if (!carrusel) return;
@@ -366,17 +368,48 @@ function initObras() {
   const numero = carrusel.querySelector('[data-obras-actual]');
   const botonPausa = carrusel.querySelector('[data-obras-accion="pausa"]');
   const visor = document.getElementById('lightbox');
-  const TIEMPO = 7000;
+  const FOTO_MS = 4000;
   const sinMovimiento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Fotos de cada obra: la portada y después el resto (se cargan cuando hacen falta)
+  const datos = obras.map((obra) => {
+    const portada = obra.querySelector('.obra__foto');
+    const fuenteMovil = obra.querySelector('picture source');
+    // En celular la portada de algunas obras es otra foto (<picture>): esa es la que no se repite
+    const repetidas = (fuenteMovil && window.matchMedia(fuenteMovil.media).matches)
+      ? [fuenteMovil.srcset.split(' ')[0]]
+      : [portada.getAttribute('src')];
+    const enlaces = Array.from(obra.querySelectorAll('[data-lightbox]'));
+    const fotos = [{ img: portada, indice: Math.max(0, enlaces.findIndex((a) => repetidas.includes(a.querySelector('img').getAttribute('src')))) }];
+    enlaces.forEach((a, indice) => {
+      const origen = a.querySelector('img');
+      if (repetidas.includes(origen.getAttribute('src'))) return;
+      fotos.push({ origen, indice, img: null });
+    });
+    portada.classList.add('is-shown');
+    return { obra, fotos, actual: 0 };
+  });
+
+  const crearFoto = (dato, f) => {
+    if (f.img) return f.img;
+    const img = document.createElement('img');
+    img.className = 'obra__foto';
+    img.alt = f.origen.alt;
+    img.decoding = 'async';
+    img.sizes = '(min-width: 1200px) 1140px, 100vw';
+    img.srcset = f.origen.getAttribute('srcset');
+    img.src = f.origen.getAttribute('src');
+    dato.obra.querySelector('.obra__info').before(img);
+    f.img = img;
+    return img;
+  };
 
   let actual = 0;
   let pausadoPorUsuario = sinMovimiento;
   let visible = false;
   let temporizador = null;
-  let restante = TIEMPO;
+  let restante = FOTO_MS;
   let inicio = 0;
-
-  carrusel.style.setProperty('--obras-tiempo', `${TIEMPO}ms`);
 
   const corriendo = () => !pausadoPorUsuario && visible && !(visor && visor.open);
 
@@ -385,7 +418,7 @@ function initObras() {
     carrusel.classList.toggle('is-paused', !corriendo());
     if (!corriendo()) return;
     inicio = Date.now();
-    temporizador = setTimeout(() => ir(actual + 1), restante);
+    temporizador = setTimeout(siguienteFoto, restante);
   };
 
   const detener = () => {
@@ -394,16 +427,39 @@ function initObras() {
     temporizador = null;
   };
 
+  const mostrarFoto = (dato, i) => {
+    dato.actual = i;
+    dato.fotos.forEach((f, n) => { if (f.img) f.img.classList.toggle('is-shown', n === i); });
+    crearFoto(dato, dato.fotos[i]).classList.add('is-shown');
+    dato.obra.dataset.fotoActual = String(dato.fotos[i].indice);
+    const proxima = dato.fotos[i + 1];
+    if (proxima) crearFoto(dato, proxima);   // precarga la que sigue
+  };
+
+  const siguienteFoto = () => {
+    const dato = datos[actual];
+    restante = FOTO_MS;
+    if (dato.actual + 1 < dato.fotos.length) {
+      mostrarFoto(dato, dato.actual + 1);
+      programar();
+    } else {
+      ir(actual + 1);
+    }
+  };
+
   const ir = (i) => {
     actual = (i + obras.length) % obras.length;
-    obras.forEach((obra, n) => {
+    datos.forEach((dato, n) => {
       const activa = n === actual;
-      obra.classList.toggle('is-active', activa);
-      obra.setAttribute('aria-hidden', String(!activa));
-      obra.querySelectorAll('button').forEach((b) => { b.tabIndex = activa ? 0 : -1; });
-      const foto = obra.querySelector('.obra__foto');
-      if (activa && foto.loading === 'lazy') foto.loading = 'eager';
+      dato.obra.classList.toggle('is-active', activa);
+      dato.obra.setAttribute('aria-hidden', String(!activa));
+      dato.obra.querySelectorAll('button').forEach((b) => { b.tabIndex = activa ? 0 : -1; });
+      if (activa) {
+        dato.fotos[0].img.loading = 'eager';
+        mostrarFoto(dato, 0);
+      }
     });
+    carrusel.style.setProperty('--obras-tiempo', `${datos[actual].fotos.length * FOTO_MS}ms`);
     barras.forEach((barra, n) => {
       barra.classList.remove('is-active');
       barra.classList.toggle('is-done', n < actual);
@@ -411,7 +467,7 @@ function initObras() {
     void carrusel.offsetWidth;            // reinicia la animación de la barra
     barras[actual]?.classList.add('is-active');
     numero.textContent = String(actual + 1).padStart(2, '0');
-    restante = TIEMPO;
+    restante = FOTO_MS;
     programar();
   };
 
@@ -449,7 +505,6 @@ function initObras() {
   }
   if (visor) {
     visor.addEventListener('close', programar);
-    visor.addEventListener('toggle', () => { if (visor.open) { detener(); programar(); } });
     new MutationObserver(() => { if (visor.open) { detener(); programar(); } })
       .observe(visor, { attributes: true, attributeFilter: ['open'] });
   }

@@ -1452,10 +1452,12 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
   height: 100%;
   object-fit: cover;
   object-position: var(--pos, 50% 50%);
+  opacity: 0;
   transform: scale(1.06);
-  transition: transform 7s ease-out;
+  transition: opacity 1.1s ease, transform 6s ease-out;
 }
-.obra.is-active .obra__foto { transform: scale(1); }
+.obra__foto.is-shown { opacity: 1; }
+.obra.is-active .obra__foto.is-shown { transform: scale(1); }
 .obra picture { display: contents; }
 /* En celular la foto ocupa la parte de arriba (casi sin recorte) y se funde con el panel oscuro */
 @media (max-width: 639px) {
@@ -1570,7 +1572,8 @@ html:not(.ver-pendientes) p:has(> .pendiente) { display: none; }
   .obras__barras { bottom: 1.9rem; max-width: 22rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .obra, .obra.is-active, .obra__foto { transition: none; }
+  .obra, .obra.is-active { transition: none; }
+  .obra__foto { transition: opacity .3s; }
   .obra__foto { transform: none; }
 }
 @media (max-width: 639px) {
