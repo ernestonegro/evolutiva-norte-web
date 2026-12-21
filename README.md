@@ -63,9 +63,3 @@ Valida cada paso con mensajes de error por campo.
   Los deja en `window.dataLayer`, los manda a Cloudflare Zaraz o `gtag` si están activos y, en
   desarrollo (`localhost` o `?debug=1`), los muestra en la consola.
   Web Analytics no recibe eventos personalizados: para verlos en Cloudflare hay que activar Zaraz.
-
-## Textos `[PENDIENTE DE CONFIRMAR]`
-
-Las secciones "Cómo trabajamos" y "Preguntas frecuentes" tienen textos marcados en amarillo con
-`[PENDIENTE DE CONFIRMAR]`. Al confirmarlos, reemplazá el `<span class="pendiente">` por el texto
-final y actualizá también el JSON-LD `FAQPage` del `<head>`.
