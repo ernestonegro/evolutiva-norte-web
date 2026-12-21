@@ -136,18 +136,11 @@
 }
   </script>
 
-  <!-- ==========================================================
-       MEDICIÓN: Cloudflare Web Analytics
-       1. En Cloudflare: Analytics & Logs > Web Analytics > Add a site
-          (evolutivanorte.com) y copiá el token que te muestra.
-       2. Pegalo en lugar de PEGAR_TOKEN_AQUI y descomentá la línea <script>.
-       Si activás Web Analytics desde el proyecto de Cloudflare Pages
-       ("Enable Web Analytics"), Cloudflare inyecta el script solo:
-       en ese caso dejá esta línea comentada para no contar dos veces.
-       Los eventos (clics en WhatsApp, teléfono, formulario) se envían
-       con trackEvent() en js/main.js.
-       ========================================================== -->
-  <!-- <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "PEGAR_TOKEN_AQUI"}'></script> -->
+  <!-- MEDICIÓN: Cloudflare Web Analytics (sitio "evolutivanorte.com" en Cloudflare).
+       El sitio lo sirve un Worker, donde la instalación automática no inyecta
+       el script: por eso va acá. Mide visitas y rendimiento; los clics
+       (trackEvent() en js/main.js) no llegan acá, sino a Zaraz si se activa. -->
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "0e14124f076c4df9ba88d6cb0441dcb1"}'></script>
 
   <!-- Preguntas frecuentes para Google.
        MANTENER SINCRONIZADO con la sección #preguntas del <body>. -->
