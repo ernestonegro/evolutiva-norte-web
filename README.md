@@ -39,7 +39,7 @@ Es un sitio estático, sin paso de compilación. Está publicado en **Cloudflare
 | --- | --- |
 | Foto o render del inicio | `index.html`, comentario `IMAGEN DEL HERO` |
 | Redes sociales | No hay enlaces por ahora; se agregan en el pie de `index.html` |
-| Fotos de trabajos | `index.html`, sección `TRABAJOS`; las fotos están en `assets/img/pinar-2/` |
+| Fotos de trabajos | `index.html`, sección `TRABAJOS`; las fotos están en `assets/img/casas-tafi-viejo/` y `assets/img/quilmes/` |
 | Número de WhatsApp | `CONFIG.whatsapp` en `js/main.js` y los enlaces `wa.me` de `index.html` |
 | Colores y tipografías | Variables de `:root` en `css/styles.css` |
 
