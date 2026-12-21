@@ -305,6 +305,7 @@ function initGaleria() {
   if (!visor || typeof visor.showModal !== 'function') return;
 
   const imagen = document.getElementById('lightbox-img');
+  const fuenteWebp = document.getElementById('lightbox-webp');
   const pie = document.getElementById('lightbox-caption');
   let fotos = [];   // fotos de la obra abierta: el visor recorre solo esa obra
   let actual = 0;
@@ -312,6 +313,8 @@ function initGaleria() {
   const mostrar = (i) => {
     actual = (i + fotos.length) % fotos.length;
     const alt = fotos[actual].querySelector('img').alt;
+    // Cada foto tiene su versión WebP al lado del JPG; el JPG queda de respaldo
+    if (fuenteWebp) fuenteWebp.srcset = fotos[actual].href.replace(/\.jpg$/, '.webp');
     imagen.src = fotos[actual].href;
     imagen.alt = alt;
     pie.textContent = `${alt} (${actual + 1} de ${fotos.length})`;
@@ -369,7 +372,8 @@ function initObras() {
   // Fotos de cada obra: la portada y después el resto (se cargan cuando hacen falta)
   const datos = obras.map((obra) => {
     const portada = obra.querySelector('.obra__foto');
-    const fuenteMovil = obra.querySelector('picture source');
+    // La fuente JPG para celular (la WebP equivalente muestra la misma foto)
+    const fuenteMovil = obra.querySelector('picture source[media]:not([type])');
     // En celular la portada de algunas obras es otra foto (<picture>): esa es la que no se repite
     const repetidas = (fuenteMovil && window.matchMedia(fuenteMovil.media).matches)
       ? [fuenteMovil.srcset.split(' ')[0]]
@@ -387,6 +391,15 @@ function initObras() {
 
   const crearFoto = (dato, f) => {
     if (f.img) return f.img;
+    const picture = document.createElement('picture');
+    const webp = f.origen.parentElement.querySelector('source[type="image/webp"]');
+    if (webp) {
+      const fuente = document.createElement('source');
+      fuente.type = 'image/webp';
+      fuente.sizes = '(min-width: 1200px) 1140px, 100vw';
+      fuente.srcset = webp.getAttribute('srcset');
+      picture.append(fuente);
+    }
     const img = document.createElement('img');
     img.className = 'obra__foto';
     img.alt = f.origen.alt;
@@ -394,7 +407,8 @@ function initObras() {
     img.sizes = '(min-width: 1200px) 1140px, 100vw';
     img.srcset = f.origen.getAttribute('srcset');
     img.src = f.origen.getAttribute('src');
-    dato.obra.querySelector('.obra__info').before(img);
+    picture.append(img);
+    dato.obra.querySelector('.obra__info').before(picture);
     f.img = img;
     return img;
   };
